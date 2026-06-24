@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Yashaswini Kodam — Marketing Analyst Portfolio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root {
+    --ink: #0A0A0F;
+    --paper: #FBF6EC;
+    --paper-soft: rgba(251,246,236,0.82);
+    --gold: #F0B259;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--ink); color: var(--paper); font-family: 'Inter', sans-serif; overflow-x: hidden; }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+  .serif { font-family: 'Fraunces', serif; }
+
+  #scene-canvas { position: fixed; inset: 0; z-index: 0; width: 100vw; height: 100vh; display: block; }
+  .grain {
+    position: fixed; inset: 0; z-index: 2; pointer-events: none; opacity: 0.04;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* ===== Fixed nav + progress ===== */
+  nav.topnav {
+    position: fixed; top: 0; left: 0; width: 100%; z-index: 50;
+    display: flex; justify-content: space-between; align-items: center; padding: 26px 44px;
+    mix-blend-mode: difference;
+  }
+  .topnav .brand { font-family: 'Fraunces', serif; font-weight: 700; font-size: 1rem; }
+  .topnav .brand .sub { display: block; font-family: 'JetBrains Mono', monospace; font-size: 0.6rem; font-weight: 400; letter-spacing: 0.06em; margin-top: 2px; }
+  .topnav .links { display: flex; gap: 26px; font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.08em; }
+  .topnav a { color: var(--paper); text-decoration: none; opacity: 0.7; }
+  .topnav a:hover, .topnav a.active { opacity: 1; }
+  @media (max-width: 760px) { .topnav .links { display: none; } }
+
+  .progress-rail { position: fixed; right: 30px; top: 50%; transform: translateY(-50%); z-index: 50; display: flex; flex-direction: column; gap: 18px; align-items: center; }
+  .progress-rail .dot { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,0.25); cursor: pointer; transition: background 0.3s, transform 0.3s; }
+  .progress-rail .dot.active { background: var(--gold); transform: scale(1.8); box-shadow: 0 0 10px rgba(240,178,89,0.8); }
+  @media (max-width: 760px) { .progress-rail { display: none; } }
+
+  /* ===== Content chapters ===== */
+  .chapter { position: relative; z-index: 10; min-height: 100vh; display: flex; flex-direction: column; justify-content: center; padding: 0 8vw; }
+
+  .ch-location {
+    font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase;
+    display: flex; align-items: center; gap: 10px; margin-bottom: 14px; opacity: 0.85;
+    opacity: 0; transform: translateY(12px); transition: opacity 0.9s ease, transform 0.9s ease;
+  }
+  .ch-location .pin { font-size: 0.85rem; }
+  .chapter.in .ch-location { opacity: 0.85; transform: translateY(0); }
+
+  .chapter h1, .chapter h2 {
+    font-family: 'Fraunces', serif; font-weight: 600; letter-spacing: -0.02em; line-height: 1.04;
+    opacity: 0; transform: translateY(24px); transition: opacity 1s ease 0.08s, transform 1s ease 0.08s;
+  }
+  .chapter.in h1, .chapter.in h2 { opacity: 1; transform: translateY(0); }
+  .chapter h1 { font-size: clamp(2.6rem, 6.6vw, 5.6rem); }
+  .chapter h2 { font-size: clamp(2.4rem, 5.6vw, 4.4rem); }
+  .chapter em { font-style: italic; font-weight: 500; }
+
+  .ch-role { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; margin-top: 14px; color: var(--paper-soft);
+    opacity: 0; transition: opacity 1s ease 0.15s; }
+  .chapter.in .ch-role { opacity: 1; }
+
+  .chapter .lede { margin-top: 22px; font-size: 1.02rem; color: var(--paper-soft); max-width: 560px; line-height: 1.65;
+    opacity: 0; transform: translateY(18px); transition: opacity 1s ease 0.2s, transform 1s ease 0.2s; }
+  .chapter.in .lede { opacity: 1; transform: translateY(0); }
+
+  .ch-meta { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 22px; opacity: 0; transition: opacity 1s ease 0.3s; }
+  .chapter.in .ch-meta { opacity: 1; }
+  .tag { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; padding: 5px 13px; border: 1px solid rgba(255,255,255,0.28); border-radius: 100px; color: var(--paper-soft); backdrop-filter: blur(4px); background: rgba(0,0,0,0.15); }
+
+  .metric-strip { margin-top: 32px; display: flex; gap: 34px; flex-wrap: wrap; opacity: 0; transform: translateY(16px); transition: opacity 1s ease 0.4s, transform 1s ease 0.4s; }
+  .chapter.in .metric-strip { opacity: 1; transform: translateY(0); }
+  .metric .m-val { font-family: 'Fraunces', serif; font-size: 2.1rem; font-weight: 700; line-height: 1; text-shadow: 0 2px 12px rgba(0,0,0,0.4); }
+  .metric .m-label { font-family: 'JetBrains Mono', monospace; font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--paper-soft); margin-top: 6px; }
+
+  .field-note { margin-top: 26px; max-width: 500px; padding: 12px 16px; border-left: 1px dashed rgba(255,255,255,0.4); background: rgba(0,0,0,0.2); backdrop-filter: blur(4px);
+    font-family: 'JetBrains Mono', monospace; font-size: 0.76rem; color: var(--paper-soft); font-style: italic; line-height: 1.7;
+    opacity: 0; transition: opacity 1s ease 0.5s; }
+  .chapter.in .field-note { opacity: 1; }
+
+  /* Hero chapter */
+  #hero { align-items: flex-start; }
+  .hero-cta-row { margin-top: 40px; opacity: 0; transition: opacity 1s ease 0.4s; }
+  .chapter.in .hero-cta-row { opacity: 1; }
+  .scroll-cue { font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--paper-soft); display: flex; align-items: center; gap: 12px; }
+  .scroll-cue .line { width: 1px; height: 28px; background: var(--gold); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:.25;} 50%{opacity:1;} }
+
+  .stack-cols { margin-top: 36px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 26px; max-width: 720px;
+    opacity: 0; transform: translateY(18px); transition: opacity 1s ease 0.3s, transform 1s ease 0.3s; }
+  .chapter.in .stack-cols { opacity: 1; transform: translateY(0); }
+  .stack-col .sc-label { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 10px; }
+  .tag-row { display: flex; flex-wrap: wrap; gap: 7px; }
+
+  .belief-grid { margin-top: 36px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.15); max-width: 680px;
+    opacity: 0; transform: translateY(18px); transition: opacity 1s ease 0.3s, transform 1s ease 0.3s; backdrop-filter: blur(6px); }
+  .chapter.in .belief-grid { opacity: 1; transform: translateY(0); }
+  .belief-cell { background: rgba(0,0,0,0.35); padding: 18px 20px; }
+  .belief-cell .b-num { font-family: 'JetBrains Mono', monospace; font-size: 0.64rem; }
+  .belief-cell h4 { font-family: 'Fraunces', serif; font-size: 1.02rem; font-weight: 600; margin: 6px 0 5px; }
+  .belief-cell p { font-size: 0.8rem; color: var(--paper-soft); }
+
+  .contact-links { margin-top: 38px; display: flex; flex-direction: column; gap: 12px; opacity: 0; transition: opacity 1s ease 0.3s; }
+  .chapter.in .contact-links { opacity: 1; }
+  .contact-link { font-family: 'Fraunces', serif; font-size: 1.4rem; font-weight: 500; color: var(--paper); text-decoration: none;
+    border-bottom: 1px solid rgba(255,255,255,0.25); padding-bottom: 5px; display: inline-flex; gap: 12px; align-items: center; width: fit-content;
+    transition: color 0.25s, border-color 0.25s; text-shadow: 0 2px 10px rgba(0,0,0,0.4); }
+  .contact-link:hover { color: var(--gold); border-color: var(--gold); }
+
+  footer.endcap { position: relative; z-index: 10; padding: 30px 8vw 46px; display: flex; justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--paper-soft); }
+
+  /* Title card */
+  #titlecard {
+    position: fixed; inset: 0; z-index: 60;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: #050507;
+    transition: opacity 1.1s ease, visibility 1.1s ease;
+  }
+  #titlecard.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+  .tc-eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; letter-spacing: 0.16em; color: var(--gold); text-transform: uppercase; margin-bottom: 22px; opacity: 0; animation: tcFade 1.2s ease forwards 0.3s; }
+  .tc-title { font-family: 'Fraunces', serif; font-weight: 700; font-size: clamp(2.6rem, 7vw, 5.4rem); text-align: center; letter-spacing: -0.02em; line-height: 1.05; opacity: 0; animation: tcFade 1.4s ease forwards 0.6s; }
+  .tc-title em { color: var(--gold); font-style: italic; font-weight: 500; }
+  .tc-sub { margin-top: 22px; font-size: 1rem; color: var(--paper-soft); text-align: center; max-width: 480px; opacity: 0; animation: tcFade 1.2s ease forwards 1.1s; }
+  @keyframes tcFade { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+  .tc-scroll { margin-top: 36px; font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--paper-soft); display: flex; flex-direction: column; align-items: center; gap: 10px; opacity: 0; animation: tcFade 1s ease forwards 1.6s; }
+  .tc-scroll .torch { font-size: 1.3rem; animation: flicker 1.8s ease-in-out infinite; }
+  @keyframes flicker { 0%,100%{ opacity: 1; transform: scale(1); } 50%{ opacity: 0.7; transform: scale(0.92); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .chapter, .ch-location, .chapter h1, .chapter h2, .ch-role, .lede, .ch-meta, .metric-strip, .field-note,
+    .hero-cta-row, .stack-cols, .belief-grid, .contact-links { opacity: 1 !important; transform: none !important; transition: none !important; }
+    .tc-eyebrow, .tc-title, .tc-sub, .tc-scroll { opacity: 1 !important; animation: none !important; }
+  }
+  a:focus-visible, button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+</style>
+</head>
+<body>
+
+<canvas id="scene-canvas"></canvas>
+<div class="grain"></div>
+
+<div id="titlecard">
+  <div class="tc-eyebrow">A Career, Built Through New York</div>
+  <h1 class="tc-title">Welcome to<br><em>my world.</em></h1>
+  <p class="tc-sub">Yashaswini Kodam, Marketing Analyst. Scroll to travel through the city, and through four real projects.</p>
+  <div class="tc-scroll"><span class="torch">🔥</span>Scroll to begin</div>
+</div>
+
+<nav class="topnav">
+  <div class="brand">Yashaswini Kodam<span class="sub">Marketing Analyst</span></div>
+  <div class="links">
+    <a href="#stycon" class="nl">STYCON</a>
+    <a href="#aj" class="nl">A&amp;J Apparel</a>
+    <a href="#ashley" class="nl">Ashley Stewart</a>
+    <a href="#tejaswi" class="nl">Tejaswi</a>
+    <a href="#contact" class="nl">Contact</a>
+  </div>
+</nav>
+
+<div class="progress-rail">
+  <div class="dot" data-target="hero"></div>
+  <div class="dot" data-target="stycon"></div>
+  <div class="dot" data-target="aj"></div>
+  <div class="dot" data-target="ashley"></div>
+  <div class="dot" data-target="tejaswi"></div>
+  <div class="dot" data-target="contact"></div>
+</div>
+
+<section id="hero" class="chapter">
+  <div class="ch-location" style="color:#F0B259;"><span class="pin">📍</span>New York City</div>
+  <h1>Four projects.<br>One real <em>career</em>.</h1>
+  <p class="lede">
+    I'm Yashaswini Kodam, a marketing analyst with four years turning
+    consumer behavior into campaign decisions. Each stop on this scroll
+    is a real project, set against the city I built my career in.
+  </p>
+  <div class="hero-cta-row">
+    <div class="scroll-cue"><div class="line"></div>Keep scrolling</div>
+  </div>
+</section>
+
+<!-- STYCON — DUMBO / Brooklyn Bridge, golden hour -->
+<section id="stycon" class="chapter">
+  <div class="ch-location" style="color:#F0A868;"><span class="pin">📍</span>DUMBO, Brooklyn</div>
+  <h2>STYCON</h2>
+  <div class="ch-role">Concept Brand · Go-to-Market Strategy</div>
+  <p class="lede">
+    A personalized style eCommerce platform, built and pitched end to
+    end during my Master of Business Administration. Shoppers wanted
+    real recommendations based on body type and preference, not generic
+    algorithmic guessing, so I built a five-minute style quiz matching
+    them to emerging designers, plus the full brand and go-to-market
+    strategy behind it.
+  </p>
+  <div class="ch-meta">
+    <span class="tag">Brand Identity</span><span class="tag">Go to Market</span><span class="tag">Influencer Strategy</span>
+  </div>
+  <div class="metric-strip">
+    <div class="metric"><div class="m-val" style="color:#F0A868;">5</div><div class="m-label">Channel GTM Plan</div></div>
+    <div class="metric"><div class="m-val" style="color:#F0A868;">4</div><div class="m-label">Brand Pillars</div></div>
+    <div class="metric"><div class="m-val" style="color:#F0A868;">18-45</div><div class="m-label">Target Age Range</div></div>
+  </div>
+  <div class="field-note">The quiz had to feel like a stylist friend, not a survey. Every later decision got filtered through that one test.</div>
+</section>
+
+<!-- A&J Apparel — Times Square, night -->
+<section id="aj" class="chapter">
+  <div class="ch-location" style="color:#FF5C7A;"><span class="pin">📍</span>Times Square, Manhattan</div>
+  <h2>A&amp;J Apparel</h2>
+  <div class="ch-role">Marketing &amp; Growth Analyst</div>
+  <p class="lede">
+    Paid social spend was going out the door with no clear read on what
+    was actually working. I built a test-and-learn framework, segmenting
+    audiences by purchase frequency and engagement, then ran controlled
+    creative and targeting variants to isolate real signal from noise.
+  </p>
+  <div class="ch-meta">
+    <span class="tag">Power BI</span><span class="tag">Meta Ads</span><span class="tag">Segmentation</span>
+  </div>
+  <div class="metric-strip">
+    <div class="metric"><div class="m-val" style="color:#FF5C7A;">+12%</div><div class="m-label">Campaign ROI</div></div>
+    <div class="metric"><div class="m-val" style="color:#FF5C7A;">+9%</div><div class="m-label">Click Through Rate</div></div>
+    <div class="metric"><div class="m-val" style="color:#FF5C7A;">25+ hrs</div><div class="m-label">Saved Monthly</div></div>
+  </div>
+</section>
+
+<!-- Ashley Stewart — Wall Street, sunrise -->
+<section id="ashley" class="chapter">
+  <div class="ch-location" style="color:#7FA8C9;"><span class="pin">📍</span>Wall Street, Manhattan</div>
+  <h2>Ashley Stewart</h2>
+  <div class="ch-role">Digital Marketing Analyst · Current Role</div>
+  <p class="lede">
+    Campaigns across Google Ads, Meta, and CRM weren't telling a
+    consistent story in a multi-brand omni-channel environment. I
+    audited UTM structures and tracking workflows across every channel,
+    then built a unified GA4 and Excel reporting layer stakeholders
+    could actually trust at a glance.
+  </p>
+  <div class="ch-meta">
+    <span class="tag">Google Ads</span><span class="tag">Meta Ads</span><span class="tag">GA4</span><span class="tag">UTM Strategy</span>
+  </div>
+  <div class="metric-strip">
+    <div class="metric"><div class="m-val" style="color:#7FA8C9;">+18%</div><div class="m-label">ROAS Increase</div></div>
+    <div class="metric"><div class="m-val" style="color:#7FA8C9;">~15%</div><div class="m-label">Fewer Data Gaps</div></div>
+    <div class="metric"><div class="m-val" style="color:#7FA8C9;">3</div><div class="m-label">Channels Unified</div></div>
+  </div>
+  <div class="field-note">Half the job here wasn't technical, it was trust. A dashboard only matters once people believe it enough to act on it.</div>
+</section>
+
+<!-- Tejaswi Apparels — Central Park, daytime + Know Me More -->
+<section id="tejaswi" class="chapter">
+  <div class="ch-location" style="color:#D98A3E;"><span class="pin">📍</span>Central Park, Manhattan</div>
+  <h2>Tejaswi Apparels</h2>
+  <div class="ch-role">Digital Marketing Specialist · Founding Marketer</div>
+  <p class="lede">
+    Ran the full digital marketing function solo, from seasonal campaign
+    planning to content creation to spend optimization. I rebuilt
+    seasonal planning around real demand signals, pairing consumer
+    insight with cultural trend timing so promotional spend landed when
+    people were actually ready to buy.
+  </p>
+  <div class="metric-strip">
+    <div class="metric"><div class="m-val" style="color:#D98A3E;">+18%</div><div class="m-label">Annual Revenue</div></div>
+    <div class="metric"><div class="m-val" style="color:#D98A3E;">+12%</div><div class="m-label">Campaign CTR</div></div>
+    <div class="metric"><div class="m-val" style="color:#D98A3E;">-10%</div><div class="m-label">Markdowns</div></div>
+  </div>
+
+  <h2 style="margin-top:52px; font-size:clamp(1.7rem, 3.4vw, 2.6rem);">Know me <em>more</em>.</h2>
+  <div class="belief-grid">
+    <div class="belief-cell"><div class="b-num" style="color:#D98A3E;">01</div><h4>22 Romance Novels</h4><p>Read in one month. Zero regrets.</p></div>
+    <div class="belief-cell"><div class="b-num" style="color:#D98A3E;">02</div><h4>Content Psychology</h4><p>Obsessed with the "why" behind what people share.</p></div>
+    <div class="belief-cell"><div class="b-num" style="color:#D98A3E;">03</div><h4>Sports Enthusiast</h4><p>I like my data the way I like a good match, close and worth analyzing.</p></div>
+    <div class="belief-cell"><div class="b-num" style="color:#D98A3E;">04</div><h4>Favorite Combo</h4><p>Insight plus creative execution. Ask me about this and I won't stop.</p></div>
+  </div>
+
+  <div class="stack-cols" style="margin-top:44px;">
+    <div class="stack-col"><div class="sc-label" style="color:#D98A3E;">Analytics &amp; BI</div><div class="tag-row"><span class="tag">GA4</span><span class="tag">Power BI</span><span class="tag">Tableau</span><span class="tag">SQL</span><span class="tag">Excel</span></div></div>
+    <div class="stack-col"><div class="sc-label" style="color:#D98A3E;">Paid Media</div><div class="tag-row"><span class="tag">Google Ads</span><span class="tag">Meta Ads</span><span class="tag">TikTok Ads</span><span class="tag">A/B Testing</span></div></div>
+    <div class="stack-col"><div class="sc-label" style="color:#D98A3E;">Strategy</div><div class="tag-row"><span class="tag">Audience Segmentation</span><span class="tag">Testing Frameworks</span></div></div>
+    <div class="stack-col"><div class="sc-label" style="color:#D98A3E;">Content &amp; CRM</div><div class="tag-row"><span class="tag">Salesforce CRM</span><span class="tag">HubSpot</span><span class="tag">Content Strategy</span></div></div>
+  </div>
+</section>
+
+<!-- Contact — Statue of Liberty, blue hour -->
+<section id="contact" class="chapter">
+  <div class="ch-location" style="color:#9FC9C4;"><span class="pin">📍</span>New York Harbor</div>
+  <h2>Let's <em>talk</em>.</h2>
+  <p class="lede">
+    I'm looking for a team where my analytical rigor and genuine
+    curiosity about people get to do real work, together. If any of
+    this resonated, I'd love to hear from you.
+  </p>
+  <div class="contact-links">
+    <a class="contact-link" href="mailto:Yashaswinikodam@gmail.com">Yashaswinikodam@gmail.com ↗</a>
+    <a class="contact-link" href="https://www.linkedin.com/in/yashaswini-kodam-mba-9949991b5/" target="_blank" rel="noopener">LinkedIn ↗</a>
+  </div>
+</section>
+
+<footer class="endcap">
+  <span>Yashaswini Kodam — New York City</span>
+  <span>Designed &amp; Built 2026</span>
+</footer>
+
+<script>
+/* =====================================================================
+   NYC 3D TOUR — a continuous camera flight through five real Three.js
+   3D scenes (genuine geometry, genuine per-scene lighting, not flat
+   canvas silhouettes). Scroll position drives camera position along a
+   single path that flies from one landmark straight into the next,
+   each with its own time-of-day sky, sun angle, and light color.
+
+   Only input used: scroll position (+ very light mouse parallax on the
+   camera look target). No keyboard, no physics engine dependency.
+===================================================================== */
+
+(() => {
+  const canvas = document.getElementById('scene-canvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.5, 2000);
+
+  function resize() {
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', resize);
+
+  // ---------------------------------------------------------------
+  // STATION POSITIONS along one continuous Z-axis flight path. Each
+  // station is 400 units apart, giving room for full 3D scenes that
+  // don't overlap, with smooth flight between them.
+  // ---------------------------------------------------------------
+  const STATION_GAP = 420;
+  const stations = [
+    { name: 'hero',     z: 0 },
+    { name: 'stycon',   z: STATION_GAP * 1 },
+    { name: 'aj',       z: STATION_GAP * 2 },
+    { name: 'ashley',   z: STATION_GAP * 3 },
+    { name: 'tejaswi',  z: STATION_GAP * 4 },
+    { name: 'contact',  z: STATION_GAP * 5 },
+  ];
+  const TOTAL_Z = stations[stations.length - 1].z + STATION_GAP * 0.5;
+
+  // ---------------------------------------------------------------
+  // SCROLL PROGRESS
+  // ---------------------------------------------------------------
+  let scrollProgress = 0, targetScrollProgress = 0;
+  function computeScrollProgress() {
+    const max = document.body.scrollHeight - window.innerHeight;
+    targetScrollProgress = max > 0 ? Math.min(Math.max(window.scrollY / max, 0), 1) : 0;
+    if (window.scrollY > 4) document.getElementById('titlecard').classList.add('hidden');
+  }
+  window.addEventListener('scroll', computeScrollProgress, { passive: true });
+  computeScrollProgress();
+
+  let mx = 0, my = 0, tmx = 0, tmy = 0;
+  window.addEventListener('mousemove', (e) => {
+    tmx = (e.clientX / window.innerWidth - 0.5) * 2;
+    tmy = (e.clientY / window.innerHeight - 0.5) * 2;
+  });
+
+  // ---------------------------------------------------------------
+  // LIGHTING RIGS — one per scene, swapped in/out by visibility so
+  // each location genuinely has its own sky and sun, not a shared
+  // generic light. Fog color also changes per scene to sell the
+  // atmosphere (warm haze at sunset, cool haze at dawn, clear at noon).
+  // ---------------------------------------------------------------
+  const ambient = new THREE.AmbientLight(0xffffff, 0.5);
+  scene.add(ambient);
+  const sun = new THREE.DirectionalLight(0xffffff, 1.2);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.camera.left = -200; sun.shadow.camera.right = 200;
+  sun.shadow.camera.top = 200; sun.shadow.camera.bottom = -200;
+  sun.shadow.camera.far = 600;
+  scene.add(sun);
+  scene.add(sun.target); // required: a DirectionalLight's target must be in the scene graph for repositioning to take effect
+  const fill = new THREE.DirectionalLight(0xffffff, 0.3);
+  scene.add(fill);
+
+  const skyColors = {
+    hero:    { sky: [0x06060B, 0x06060B], ambient: 0x6a5a8a, ambientI: 0.4, sun: 0xF0B259, sunI: 0.6, sunPos: [-60, 80, 0], fog: 0x06060B },
+    stycon:  { sky: [0xF3C98F, 0x7A4A4E], ambient: 0xF3C98F, ambientI: 0.55, sun: 0xFFB46B, sunI: 1.3, sunPos: [-150, 60, 80], fog: 0xD9844A },   // golden hour
+    aj:      { sky: [0x06060B, 0x0B0B12], ambient: 0x3B3B5C, ambientI: 0.35, sun: 0xFF6B8A, sunI: 0.5, sunPos: [50, 100, -50], fog: 0x06060B },   // night
+    ashley:  { sky: [0x9FB6C2, 0x2C4458], ambient: 0xBFD0DC, ambientI: 0.65, sun: 0xFFE3B0, sunI: 1.4, sunPos: [-180, 40, -60], fog: 0x6C8094 },  // sunrise
+    tejaswi: { sky: [0xBFE0F0, 0x6FAED0], ambient: 0xFFFFFF, ambientI: 0.85, sun: 0xFFFAEE, sunI: 1.5, sunPos: [80, 220, 100], fog: 0xCFE6F2 },   // bright day
+    contact: { sky: [0x142238, 0x0E1A2E], ambient: 0x4A6478, ambientI: 0.5, sun: 0xFFC890, sunI: 1.0, sunPos: [120, 50, -100], fog: 0x142238 },   // dusk
+  };
+
+  // Sky dome per station, swapped via opacity based on proximity
+  const skyDomes = {};
+  Object.entries(skyColors).forEach(([key, cfg]) => {
+    const geo = new THREE.SphereGeometry(900, 24, 16);
+    const canvasTex = document.createElement('canvas');
+    canvasTex.width = 2; canvasTex.height = 256;
+    const ctx2 = canvasTex.getContext('2d');
+    const grad = ctx2.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0, '#' + cfg.sky[0].toString(16).padStart(6,'0'));
+    grad.addColorStop(1, '#' + cfg.sky[1].toString(16).padStart(6,'0'));
+    ctx2.fillStyle = grad;
+    ctx2.fillRect(0, 0, 2, 256);
+    const tex = new THREE.CanvasTexture(canvasTex);
+    const mat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, transparent: true, opacity: 0, depthWrite: false });
+    const dome = new THREE.Mesh(geo, mat);
+    const station = stations.find(s => s.name === key);
+    dome.position.set(0, 0, station.z);
+    scene.add(dome);
+    skyDomes[key] = dome;
+  });
+
+  // ---------------------------------------------------------------
+  // SHARED HELPERS
+  // ---------------------------------------------------------------
+  function makeWindowTexture(rows, cols, litColor, litRatio, baseColor) {
+    const c = document.createElement('canvas');
+    c.width = 64; c.height = 128;
+    const ctx2 = c.getContext('2d');
+    ctx2.fillStyle = baseColor; ctx2.fillRect(0,0,64,128);
+    const cw = 64/cols, ch = 128/rows;
+    for (let r=0;r<rows;r++) for (let col=0; col<cols; col++) {
+      if (Math.random() < litRatio) {
+        ctx2.fillStyle = litColor;
+        ctx2.fillRect(col*cw+1, r*ch+1, cw-2, ch-2);
+      }
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.magFilter = THREE.NearestFilter;
+    return tex;
+  }
+
+  function buildingMesh(x, y, z, w, h, d, color, windowTex) {
+    const geo = new THREE.BoxGeometry(w, h, d);
+    const sideMat = new THREE.MeshStandardMaterial({ color, roughness: 0.85 });
+    let mats = [sideMat,sideMat,sideMat,sideMat,sideMat,sideMat];
+    if (windowTex) {
+      const frontMat = new THREE.MeshStandardMaterial({ color, emissiveMap: windowTex, emissive: 0xffffff, emissiveIntensity: 0.6, roughness: 0.8 });
+      mats = [sideMat,sideMat,sideMat,sideMat,frontMat,frontMat];
+    }
+    const mesh = new THREE.Mesh(geo, mats);
+    mesh.position.set(x, y + h/2, z);
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    return mesh;
+  }
+
+  // ===================================================================
+  // SCENE: STYCON station — DUMBO / Brooklyn Bridge, golden hour
+  // Real 3D: two gothic double-arch stone towers, actual suspension
+  // cable fan geometry (real lines from tower top to deck), roadway
+  // deck, river plane with reflective material, warehouse buildings.
+  // ===================================================================
+  function buildBridgeScene(z) {
+    const group = new THREE.Group();
+    group.position.z = z;
+
+    // river
+    const riverGeo = new THREE.PlaneGeometry(500, 300);
+    const riverMat = new THREE.MeshStandardMaterial({ color: 0x2A3A4A, roughness: 0.15, metalness: 0.6 });
+    const river = new THREE.Mesh(riverGeo, riverMat);
+    river.rotation.x = -Math.PI/2;
+    river.position.set(0, -2, 0);
+    river.receiveShadow = true;
+    group.add(river);
+
+    const towerMat = new THREE.MeshStandardMaterial({ color: 0x3a2a26, roughness: 0.8 });
+    const cableMat = new THREE.LineBasicMaterial({ color: 0x1a1210 });
+    [-70, 70].forEach(tx => {
+      const towerH = 90, towerW = 14, towerD = 10;
+      const tower = new THREE.Mesh(new THREE.BoxGeometry(towerW, towerH, towerD), towerMat);
+      tower.position.set(tx, towerH/2, 0);
+      tower.castShadow = true;
+      group.add(tower);
+      // double gothic arch cut via two darker inset boxes (visual arch suggestion)
+      const archMat = new THREE.MeshStandardMaterial({ color: 0x16100E });
+      [-1,1].forEach(side => {
+        const arch = new THREE.Mesh(new THREE.BoxGeometry(towerW*0.32, towerH*0.4, towerD*1.1), archMat);
+        arch.position.set(tx + side*towerW*0.2, towerH*0.62, 0);
+        group.add(arch);
+      });
+      // cable fan: real line geometry from near tower top down to deck level, spread along bridge length
+      for (let i = -10; i <= 10; i++) {
+        const points = [
+          new THREE.Vector3(tx, towerH*0.92, 0),
+          new THREE.Vector3(tx + i*9, towerH*0.18, 0),
+        ];
+        const geo = new THREE.BufferGeometry().setFromPoints(points);
+        const line = new THREE.Line(geo, cableMat);
+        group.add(line);
+      }
+    });
+    // roadway deck
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(220, 3, 14), new THREE.MeshStandardMaterial({ color: 0x1A1210, roughness: 0.7 }));
+    deck.position.set(0, 16, 0);
+    deck.castShadow = true; deck.receiveShadow = true;
+    group.add(deck);
+
+    // DUMBO warehouse buildings, foreground both sides
+    const whColor = 0x4a3a2e;
+    [[-150, -60, 70, 38, 60],[150, -60, 70, 34, 60],[-110, 80, 50, 30, 50],[120, 90, 50, 32, 50]].forEach(([x, zoff, w, h, d]) => {
+      const tex = makeWindowTexture(6, 4, 'rgba(255,200,130,0.9)', 0.4, '#241c14');
+      group.add(buildingMesh(x, 0, zoff, w, h, d, whColor, tex));
+    });
+
+    // distant Manhattan skyline beyond the bridge
+    const skylineMat = new THREE.MeshStandardMaterial({ color: 0x5a4a52, roughness: 0.9 });
+    for (let i=0;i<14;i++) {
+      const sx = -260 + i*40 + (Math.random()-0.5)*10;
+      const sh = 60 + Math.random()*120;
+      const b = new THREE.Mesh(new THREE.BoxGeometry(22, sh, 22), skylineMat);
+      b.position.set(sx, sh/2, -220);
+      group.add(b);
+    }
+
+    scene.add(group);
+    return group;
+  }
+  buildBridgeScene(stations.find(s=>s.name==='stycon').z);
+
+  // ===================================================================
+  // SCENE: A&J station — Times Square, night
+  // Real 3D: billboard towers as instanced glowing-window boxes with
+  // saturated emissive colors, street-level scale, crossing light beams.
+  // ===================================================================
+  function buildTimesSquareScene(z) {
+    const group = new THREE.Group();
+    group.position.z = z;
+
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0x0c0c10, roughness: 0.6 }));
+    ground.rotation.x = -Math.PI/2;
+    ground.receiveShadow = true;
+    group.add(ground);
+
+    const billboardColors = [0xFF3B6B, 0xFFD23B, 0x3BD6FF, 0x9B3BFF, 0xFF8A3B];
+    function billboardTower(x, zoff, w, h, d) {
+      const geo = new THREE.BoxGeometry(w, h, d);
+      const color = billboardColors[Math.floor(Math.random()*billboardColors.length)];
+      const mat = new THREE.MeshStandardMaterial({ color: 0x0B0B12, emissive: color, emissiveIntensity: 0.9, roughness: 0.4 });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(x, h/2, zoff);
+      mesh.castShadow = true;
+      group.add(mesh);
+      // bright rim accent
+      const rim = new THREE.Mesh(new THREE.BoxGeometry(w*1.02, 4, d*1.02), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 1.2 }));
+      rim.position.set(x, h*0.95, zoff);
+      group.add(rim);
+    }
+    billboardTower(-90, -60, 36, 130, 30);
+    billboardTower(0, -90, 50, 160, 36);
+    billboardTower(95, -55, 38, 120, 30);
+    billboardTower(-50, 70, 30, 90, 26);
+    billboardTower(60, 75, 32, 95, 26);
+
+    // street lamps for scale + warm spots
+    for (let i=-2;i<=2;i++) {
+      const lamp = new THREE.PointLight(0xffaa55, 0.6, 60);
+      lamp.position.set(i*60, 12, -10);
+      group.add(lamp);
+    }
+
+    scene.add(group);
+    return group;
+  }
+  buildTimesSquareScene(stations.find(s=>s.name==='aj').z);
+
+  // ===================================================================
+  // SCENE: Ashley station — Wall Street, sunrise, Charging Bull
+  // Real 3D: bull built from primitives (body, head, horns, legs,
+  // tail), narrow stone canyon buildings both sides.
+  // ===================================================================
+  function buildWallStreetScene(z) {
+    const group = new THREE.Group();
+    group.position.z = z;
+
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 300), new THREE.MeshStandardMaterial({ color: 0x3a3a40, roughness: 0.8 }));
+    ground.rotation.x = -Math.PI/2;
+    ground.receiveShadow = true;
+    group.add(ground);
+
+    const stoneMat = new THREE.MeshStandardMaterial({ color: 0x6a7280, roughness: 0.85 });
+    [[-130, -30, 60, 200, 50],[130, -30, 60, 220, 50],[-80, 30, 40, 140, 40],[85, 30, 40, 150, 40]].forEach(([x, zoff, w, h, d]) => {
+      const b = buildingMesh(x, 0, zoff, w, h, d, 0x6a7280, makeWindowTexture(10,4,'rgba(255,220,170,0.5)',0.18,'#4a5260'));
+      group.add(b);
+    });
+
+    // CHARGING BULL — real 3D primitives
+    const bullMat = new THREE.MeshStandardMaterial({ color: 0x2a3a44, roughness: 0.3, metalness: 0.6 });
+    const bull = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.SphereGeometry(9, 16, 16), bullMat);
+    body.scale.set(1.6, 1, 1.1);
+    body.position.set(0, 9, 0);
+    bull.add(body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(5, 14, 14), bullMat);
+    head.scale.set(1.2, 0.9, 1);
+    head.position.set(-15, 5, 0);
+    bull.add(head);
+    [[-1,1],[1,1]].forEach(([side]) => {
+      const horn = new THREE.Mesh(new THREE.ConeGeometry(0.8, 6, 8), bullMat);
+      horn.position.set(-19, 6, side*3);
+      horn.rotation.z = Math.PI/2.2 * side;
+      bull.add(horn);
+    });
+    [[-7,5],[2,5],[10,-4],[16,-4]].forEach(([x, zoff]) => {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(1.6,1.6,9,8), bullMat);
+      leg.position.set(x, 2.5, zoff);
+      bull.add(leg);
+    });
+    const tail = new THREE.Mesh(new THREE.TorusGeometry(4,0.8,8,16,Math.PI*1.2), bullMat);
+    tail.position.set(14, 14, 0);
+    tail.rotation.y = Math.PI/2;
+    bull.add(tail);
+    bull.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    bull.position.set(0, 0, 0);
+    group.add(bull);
+
+    scene.add(group);
+    return group;
+  }
+  buildWallStreetScene(stations.find(s=>s.name==='ashley').z);
+
+  // ===================================================================
+  // SCENE: Tejaswi station — Central Park, bright autumn day
+  // Real 3D: layered tree canopy spheres in autumn colors, ring of
+  // skyline beyond, lamp post.
+  // ===================================================================
+  function buildCentralParkScene(z) {
+    const group = new THREE.Group();
+    group.position.z = z;
+
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(450, 450), new THREE.MeshStandardMaterial({ color: 0x8a7a48, roughness: 0.9 }));
+    ground.rotation.x = -Math.PI/2;
+    ground.receiveShadow = true;
+    group.add(ground);
+
+    const canopyColors = [0xB5651D, 0xD98A3E, 0xE8B05A, 0x9C4A2E, 0xC97A2E];
+    function tree(x, zoff, scale) {
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.8,1,6*scale,8), new THREE.MeshStandardMaterial({ color: 0x3a2a1a, roughness: 0.9 }));
+      trunk.position.set(x, 3*scale, zoff);
+      trunk.castShadow = true;
+      group.add(trunk);
+      const canopy = new THREE.Mesh(new THREE.SphereGeometry(6*scale, 10, 10), new THREE.MeshStandardMaterial({ color: canopyColors[Math.floor(Math.random()*canopyColors.length)], roughness: 0.8 }));
+      canopy.position.set(x, 9*scale, zoff);
+      canopy.castShadow = true; canopy.receiveShadow = true;
+      group.add(canopy);
+    }
+    for (let i=0;i<22;i++) {
+      const angle = (i/22) * Math.PI * 2;
+      const r = 60 + Math.random()*100;
+      tree(Math.cos(angle)*r, Math.sin(angle)*r*0.6, 0.8 + Math.random()*0.8);
+    }
+
+    // skyline ring beyond the park
+    const skylineMat = new THREE.MeshStandardMaterial({ color: 0x9aa0ac, roughness: 0.7 });
+    for (let i=0;i<16;i++) {
+      const angle = (i/16)*Math.PI*2;
+      const r = 220;
+      const h = 60+Math.random()*100;
+      const b = new THREE.Mesh(new THREE.BoxGeometry(20,h,20), skylineMat);
+      b.position.set(Math.cos(angle)*r, h/2, Math.sin(angle)*r*0.6);
+      group.add(b);
+    }
+
+    scene.add(group);
+    return group;
+  }
+  buildCentralParkScene(stations.find(s=>s.name==='tejaswi').z);
+
+  // ===================================================================
+  // SCENE: contact station — Statue of Liberty, dusk
+  // Real 3D: robed body via lathe-like stacked cylinders tapering up,
+  // raised torch arm with a real point light for the glow.
+  // ===================================================================
+  function buildLibertyScene(z) {
+    const group = new THREE.Group();
+    group.position.z = z;
+
+    const water = new THREE.Mesh(new THREE.PlaneGeometry(500,500), new THREE.MeshStandardMaterial({ color: 0x0E1A2E, roughness: 0.2, metalness: 0.5 }));
+    water.rotation.x = -Math.PI/2;
+    water.position.y = -1;
+    water.receiveShadow = true;
+    group.add(water);
+
+    const libMat = new THREE.MeshStandardMaterial({ color: 0x2E5C58, roughness: 0.6, metalness: 0.2 });
+    const pedestal = new THREE.Mesh(new THREE.BoxGeometry(24,14,24), libMat);
+    pedestal.position.set(0,7,0);
+    pedestal.castShadow = true; pedestal.receiveShadow = true;
+    group.add(pedestal);
+
+    // robed body: tapered cylinder
+    const bodyGeo = new THREE.CylinderGeometry(8, 16, 70, 16);
+    const body = new THREE.Mesh(bodyGeo, libMat);
+    body.position.set(0, 14+35, 0);
+    body.castShadow = true;
+    group.add(body);
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(6,12,12), libMat);
+    head.position.set(0, 14+70+6, 0);
+    group.add(head);
+
+    // crown spikes
+    for (let i=-3;i<=3;i++) {
+      const spike = new THREE.Mesh(new THREE.ConeGeometry(1.2,6,6), libMat);
+      spike.position.set(i*2.2, 14+70+12, 0);
+      group.add(spike);
+    }
+
+    // raised arm + torch
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(2,2,30,8), libMat);
+    arm.position.set(14, 14+85, 0);
+    arm.rotation.z = -Math.PI/3.2;
+    group.add(arm);
+    const torchGlowLight = new THREE.PointLight(0xFFC890, 2.2, 90);
+    torchGlowLight.position.set(26, 14+102, 0);
+    group.add(torchGlowLight);
+    const torch = new THREE.Mesh(new THREE.SphereGeometry(3,10,10), new THREE.MeshStandardMaterial({ color: 0xF0B259, emissive: 0xF0B259, emissiveIntensity: 1.6 }));
+    torch.position.copy(torchGlowLight.position);
+    group.add(torch);
+
+    // distant skyline behind the harbor
+    const skylineMat = new THREE.MeshStandardMaterial({ color: 0x1A2638, roughness: 0.8 });
+    for (let i=0;i<16;i++) {
+      const sx = -260+i*36+(Math.random()-0.5)*8;
+      const sh = 50+Math.random()*130;
+      const b = new THREE.Mesh(new THREE.BoxGeometry(20,sh,20), skylineMat);
+      b.position.set(sx, sh/2, -200);
+      group.add(b);
+    }
+
+    scene.add(group);
+    return { group, torchGlowLight };
+  }
+  buildLibertyScene(stations.find(s=>s.name==='contact').z);
+
+  // ---------------------------------------------------------------
+  // CAMERA FLIGHT — continuous Z travel, smoothing, gentle mouse
+  // parallax on look target.
+  // ---------------------------------------------------------------
+  const clock = new THREE.Clock();
+  let smoothZ = 0;
+
+  function activeLightingBlend(camZ) {
+    // find the two nearest stations and blend lighting between them
+    const firstStation = stations[0], lastStation = stations[stations.length - 1];
+    let lower = firstStation, upper = lastStation;
+
+    if (camZ <= firstStation.z) {
+      lower = upper = firstStation;
+    } else if (camZ >= lastStation.z) {
+      lower = upper = lastStation;
+    } else {
+      for (let i = 0; i < stations.length - 1; i++) {
+        if (camZ >= stations[i].z && camZ <= stations[i + 1].z) {
+          lower = stations[i];
+          upper = stations[i + 1];
+          break;
+        }
+      }
+    }
+    const span = Math.max(1, upper.z - lower.z);
+    const t = span > 0 ? THREE.MathUtils.clamp((camZ - lower.z) / span, 0, 1) : 0;
+
+    const a = skyColors[lower.name], b = skyColors[upper.name];
+    const sunColorA = new THREE.Color(a.sun), sunColorB = new THREE.Color(b.sun);
+    const ambColorA = new THREE.Color(a.ambient), ambColorB = new THREE.Color(b.ambient);
+    const fogColorA = new THREE.Color(a.fog), fogColorB = new THREE.Color(b.fog);
+
+    sun.color.copy(sunColorA).lerp(sunColorB, t);
+    sun.intensity = THREE.MathUtils.lerp(a.sunI, b.sunI, t);
+    sun.position.set(
+      THREE.MathUtils.lerp(a.sunPos[0], b.sunPos[0], t) + camZ * 0, // sun stays relatively fixed direction, but could offset
+      THREE.MathUtils.lerp(a.sunPos[1], b.sunPos[1], t),
+      camZ + THREE.MathUtils.lerp(a.sunPos[2], b.sunPos[2], t)
+    );
+    sun.target.position.set(0,0,camZ);
+    sun.target.updateMatrixWorld();
+
+    ambient.color.copy(ambColorA).lerp(ambColorB, t);
+    ambient.intensity = THREE.MathUtils.lerp(a.ambientI, b.ambientI, t);
+
+    const fogColor = fogColorA.clone().lerp(fogColorB, t);
+    if (!scene.fog) scene.fog = new THREE.Fog(fogColor.getHex(), 80, 480);
+    scene.fog.color.copy(fogColor);
+
+    // fade sky domes in/out based on distance from their own station
+    Object.entries(skyDomes).forEach(([key, dome]) => {
+      const st = stations.find(s => s.name === key);
+      const dist = Math.abs(camZ - st.z);
+      const opacity = THREE.MathUtils.clamp(1 - dist / STATION_GAP, 0, 1);
+      dome.material.opacity = opacity;
+      dome.position.z = camZ; // sky dome always centered on camera for seamless wraparound feel
+    });
+  }
+
+  function animate() {
+    requestAnimationFrame(animate);
+    const t = clock.getElapsedTime();
+
+    scrollProgress += (targetScrollProgress - scrollProgress) * 0.08;
+    mx += (tmx - mx) * 0.05;
+    my += (tmy - my) * 0.05;
+
+    const camZ = scrollProgress * TOTAL_Z;
+    smoothZ += (camZ - smoothZ) * 1; // already eased via scrollProgress smoothing above
+
+    camera.position.set(mx * 8, 16 + my * 3, smoothZ - 55);
+    camera.lookAt(mx * 4, 14, smoothZ + 40);
+
+    activeLightingBlend(smoothZ);
+
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  // ---------------------------------------------------------------
+  // Chapter reveal-on-scroll + nav/progress active state
+  // ---------------------------------------------------------------
+  const chapters = document.querySelectorAll('.chapter');
+  const chapterObs = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('in'); });
+  }, { threshold: 0.3 });
+  chapters.forEach(c => chapterObs.observe(c));
+
+  const navLinks = document.querySelectorAll('.nl');
+  const dots = document.querySelectorAll('.progress-rail .dot');
+  const sectionMap = { hero: 0, stycon: 1, aj: 2, ashley: 3, tejaswi: 4, contact: 5 };
+  const navObs = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const id = entry.target.id;
+        navLinks.forEach(l => l.classList.remove('active'));
+        const matchingNav = document.querySelector(`.nl[href="#${id}"]`);
+        if (matchingNav) matchingNav.classList.add('active');
+        dots.forEach(d => d.classList.remove('active'));
+        const idx = sectionMap[id];
+        if (idx !== undefined && dots[idx]) dots[idx].classList.add('active');
+      }
+    });
+  }, { rootMargin: '-45% 0px -45% 0px' });
+  chapters.forEach(c => navObs.observe(c));
+
+  dots.forEach(dot => {
+    dot.addEventListener('click', () => {
+      const target = document.getElementById(dot.dataset.target);
+      if (target) target.scrollIntoView({ behavior: 'smooth' });
+    });
+  });
+
+  document.getElementById('titlecard').addEventListener('click', () => {
+    document.getElementById('stycon').scrollIntoView({ behavior: 'smooth' });
+  });
+})();
+
+</script>
+</body>
+</html>
